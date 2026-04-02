@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BrandPilot AI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+
+  .header { background: white; border-bottom: 1px solid #e5e5e5; padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 10; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: #1D9E75; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 18px; height: 18px; }
+  .logo-name { font-size: 15px; font-weight: 600; }
+  .logo-badge { font-size: 10px; background: #E1F5EE; color: #0F6E56; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+  .header-btn { background: none; border: 1px solid #e5e5e5; padding: 6px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; color: #555; transition: all 0.15s; }
+  .header-btn:hover { background: #f5f5f3; color: #1a1a1a; }
+
+  .tabs { background: white; border-bottom: 1px solid #e5e5e5; display: flex; padding: 0 1.5rem; overflow-x: auto; }
+  .tab { padding: 0.875rem 1rem; font-size: 13px; color: #888; cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; }
+  .tab.active { color: #1a1a1a; font-weight: 500; border-bottom-color: #1D9E75; }
+
+  .main { max-width: 720px; margin: 0 auto; padding: 1.5rem; }
+
+  .card { background: white; border: 1px solid #e5e5e5; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 12px; font-weight: 500; color: #888; letter-spacing: 0.05em; margin-bottom: 1rem; }
+
+  label { display: block; font-size: 13px; color: #555; margin-bottom: 5px; }
+  input, select, textarea { width: 100%; padding: 9px 12px; font-size: 14px; border: 1px solid #e5e5e5; border-radius: 8px; background: white; color: #1a1a1a; font-family: inherit; outline: none; transition: border-color 0.15s; }
+  input:focus, select:focus, textarea:focus { border-color: #1D9E75; }
+  textarea { min-height: 90px; resize: vertical; }
+  .form-row { margin-bottom: 1rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .channels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 400px) { .channels { grid-template-columns: repeat(2, 1fr); } }
+  .channel { border: 1px solid #e5e5e5; border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; transition: all 0.15s; user-select: none; }
+  .channel.on { border-color: #1D9E75; background: #E1F5EE; }
+  .channel-icon { font-size: 20px; }
+  .channel-name { font-size: 12px; font-weight: 500; margin-top: 4px; }
+
+  .btn { width: 100%; padding: 12px; background: #1D9E75; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 500; cursor: pointer; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.88; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ghost { background: none; color: #888; border: 1px solid #e5e5e5; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; transition: all 0.15s; width: auto; }
+  .btn-ghost:hover { color: #1a1a1a; border-color: #aaa; }
+
+  .loading { display: none; text-align: center; padding: 2rem 0; }
+  .loading-bar { height: 3px; background: #f0f0f0; border-radius: 2px; overflow: hidden; margin: 1rem 0; }
+  .loading-fill { height: 100%; background: #1D9E75; border-radius: 2px; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{width:15%} 50%{width:85%} }
+  .loading-msg { font-size: 13px; color: #888; }
+
+  .results { display: none; }
+  .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .results-title { font-size: 15px; font-weight: 600; }
+  .regen { background: none; border: 1px solid #1D9E75; color: #1D9E75; padding: 6px 14px; border-radius: 8px; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .regen:hover { background: #E1F5EE; }
+
+  .content-card { background: white; border: 1px solid #e5e5e5; border-radius: 12px; overflow: hidden; margin-bottom: 1rem; }
+  .content-card-top { display: flex; align-items: center; justify-content: space-between; padding: 0.875rem 1rem; background: #fafafa; border-bottom: 1px solid #e5e5e5; }
+  .content-card-name { font-size: 13px; font-weight: 600; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .badge-tiktok { background: #E1F5EE; color: #0F6E56; }
+  .badge-instagram { background: #FBEAF0; color: #72243E; }
+  .badge-facebook { background: #E6F1FB; color: #0C447C; }
+  .badge-linkedin { background: #EEEDFE; color: #3C3489; }
+
+  .ptabs { display: flex; gap: 6px; padding: 0.75rem 1rem 0; flex-wrap: wrap; }
+  .ptab { font-size: 12px; padding: 4px 10px; border: 1px solid #e5e5e5; border-radius: 20px; cursor: pointer; background: none; color: #888; transition: all 0.15s; }
+  .ptab.active { border-color: #1D9E75; color: #0F6E56; background: #E1F5EE; }
+
+  .content-body { padding: 1rem; }
+  .field { margin-bottom: 0.75rem; }
+  .field-label { font-size: 10px; font-weight: 600; color: #aaa; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .field-text { font-size: 13px; color: #1a1a1a; line-height: 1.6; }
+  .field-text.hook { font-weight: 600; }
+  .field-text.hashtags { color: #185FA5; }
+  .field-text.brief { color: #888; font-style: italic; }
+
+  .content-actions { display: flex; gap: 8px; padding: 0 1rem 0.875rem; }
+  .action-btn { font-size: 12px; padding: 5px 12px; border: 1px solid #e5e5e5; border-radius: 8px; cursor: pointer; background: none; color: #888; transition: all 0.15s; }
+  .action-btn:hover { color: #1a1a1a; border-color: #aaa; }
+  .action-btn.copied { color: #1D9E75; border-color: #1D9E75; }
+  .action-btn.saved { color: #D4537E; border-color: #D4537E; }
+
+  .audience-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 400px) { .audience-grid { grid-template-columns: 1fr; } }
+  .aud-item { background: #fafafa; border-radius: 8px; padding: 0.75rem; }
+  .aud-label { font-size: 11px; color: #888; margin-bottom: 3px; }
+  .aud-value { font-size: 13px; font-weight: 500; }
+
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 1rem; }
+  @media (max-width: 400px) { .pillars { grid-template-columns: 1fr; } }
+  .pillar { background: #fafafa; border-radius: 8px; padding: 0.75rem; text-align: center; }
+  .pillar-name { font-size: 12px; font-weight: 600; }
+  .pillar-desc { font-size: 11px; color: #888; margin-top: 3px; }
+
+  .empty { text-align: center; padding: 3rem 1rem; }
+  .empty-icon { font-size: 36px; margin-bottom: 0.75rem; }
+  .empty-title { font-size: 15px; font-weight: 600; margin-bottom: 0.5rem; }
+  .empty-desc { font-size: 13px; color: #888; line-height: 1.6; }
+
+  .settings-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; padding: 1rem; }
+  .settings-overlay.open { display: flex; }
+  .settings-box { background: white; border-radius: 16px; padding: 1.5rem; width: 100%; max-width: 440px; }
+  .settings-title { font-size: 16px; font-weight: 600; margin-bottom: 1rem; }
+  .settings-note { font-size: 12px; color: #888; margin-top: 6px; line-height: 1.5; }
+  .settings-row { display: flex; gap: 8px; margin-bottom: 0.5rem; }
+  .settings-row input { flex: 1; }
+  .settings-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
+
+  .alert { padding: 0.875rem 1rem; border-radius: 10px; font-size: 13px; margin-bottom: 1rem; }
+  .alert-green { background: #E1F5EE; color: #0F6E56; }
+  .alert-red { background: #FCEBEB; color: #A32D2D; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 18 18" fill="none"><path d="M9 2L14 5.5V12.5L9 16L4 12.5V5.5L9 2Z" fill="white" fill-opacity="0.9"/><circle cx="9" cy="9" r="2.5" fill="#1D9E75"/></svg>
+    </div>
+    <span class="logo-name">BrandPilot AI</span>
+    <span class="logo-badge">Beta</span>
+  </div>
+  <button class="header-btn" onclick="openSettings()">⚙ API-nyckel</button>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('generate', this)">Generera content</button>
+  <button class="tab" onclick="switchTab('library', this)">Bibliotek</button>
+  <button class="tab" onclick="switchTab('audience', this)">Målgrupp</button>
+</div>
+
+<div class="main">
+
+  <div class="tab-panel active" id="tab-generate">
+
+    <div id="form-section">
+      <div class="card">
+        <div class="card-title">DITT VARUMÄRKE</div>
+        <div class="form-row">
+          <label>Företagsnamn</label>
+          <input id="brand-name" placeholder="t.ex. Café Lumière" />
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label>Bransch</label>
+            <select id="industry">
+              <option value="">Välj bransch</option>
+              <option>Restaurang & café</option>
+              <option>Hälsa & träning</option>
+              <option>Mode & kläder</option>
+              <option>Skönhet & wellness</option>
+              <option>E-handel</option>
+              <option>Bygg & hantverk</option>
+              <option>Konsulttjänster</option>
+              <option>Utbildning</option>
+              <option>Tech & SaaS</option>
+              <option>Övrigt</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Stad / marknad</label>
+            <input id="city" placeholder="t.ex. Stockholm" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Beskriv vad ni gör och vad ni vill uppnå</label>
+          <textarea id="brand-desc" placeholder="t.ex. Vi är ett ekologiskt café i Södermalm som vill nå fler lunchgäster 25–40 år..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">VÄLJ KANALER</div>
+        <div class="channels">
+          <div class="channel on" onclick="toggleCh(this,'TikTok')">
+            <div class="channel-icon">🎵</div>
+            <div class="channel-name">TikTok</div>
+          </div>
+          <div class="channel on" onclick="toggleCh(this,'Instagram')">
+            <div class="channel-icon">📸</div>
+            <div class="channel-name">Instagram</div>
+          </div>
+          <div class="channel" onclick="toggleCh(this,'Facebook')">
+            <div class="channel-icon">👥</div>
+            <div class="channel-name">Facebook</div>
+          </div>
+          <div class="channel" onclick="toggleCh(this,'LinkedIn')">
+            <div class="channel-icon">💼</div>
+            <div class="channel-name">LinkedIn</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">KAMPANJ</div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label>Vad vill ni kommunicera?</label>
+            <input id="campaign-topic" placeholder="t.ex. sommarkampanj, nyhet, tips" />
+          </div>
+          <div class="form-row">
+            <label>Tonalitet</label>
+            <select id="tone">
+              <option>Varm & inspirerande</option>
+              <option>Professionell & trovärdig</option>
+              <option>Lekfull & engagerande</option>
+              <option>Direkt & säljande</option>
+              <option>Utbildande & insiktsbaserad</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Antal idéer</label>
+          <select id="num-ideas">
+            <option value="2">2 idéer (snabbt)</option>
+            <option value="4" selected>4 idéer (rekommenderat)</option>
+            <option value="6">6 idéer (komplett)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="error-msg" class="alert alert-red" style="display:none;"></div>
+
+      <button class="btn" onclick="generate()">Generera content med AI →</button>
+    </div>
+
+    <div class="loading" id="loading-section">
+      <div class="loading-bar"><div class="loading-fill"></div></div>
+      <p class="loading-msg" id="loading-msg">Analyserar er målgrupp...</p>
+    </div>
+
+    <div class="results" id="results-section">
+      <div class="results-header">
+        <span class="results-title">Genererade idéer</span>
+        <button class="regen" onclick="generate()">↻ Generera om</button>
+      </div>
+      <div id="results-output"></div>
+      <button class="btn-ghost" onclick="resetForm()" style="margin-top:0.5rem;">← Ny kampanj</button>
+    </div>
+
+  </div>
+
+  <div class="tab-panel" id="tab-library">
+    <div id="library-output">
+      <div class="empty">
+        <div class="empty-icon">📚</div>
+        <div class="empty-title">Ditt content-bibliotek</div>
+        <div class="empty-desc">Spara idéer från genereringen så hamnar de här.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-audience">
+    <div id="audience-output">
+      <div class="empty">
+        <div class="empty-icon">🎯</div>
+        <div class="empty-title">Målgruppsanalys</div>
+        <div class="empty-desc">Generera content så byggs din målgruppsprofil automatiskt här.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="settings-overlay" id="settings-overlay" onclick="closeSettingsOutside(event)">
+  <div class="settings-box">
+    <div class="settings-title">API-nyckel</div>
+    <div class="form-row">
+      <label>Din Anthropic API-nyckel</label>
+      <div class="settings-row">
+        <input type="password" id="key-input" placeholder="sk-ant-..." />
+        <button class="btn" style="width:auto;padding:9px 16px;" onclick="saveKey()">Spara</button>
+      </div>
+      <p class="settings-note">Nyckeln sparas i din webbläsare och skickas direkt till Anthropic via din Supabase-funktion. Den delas aldrig med någon annan.</p>
+    </div>
+    <div class="settings-actions">
+      <button class="btn-ghost" onclick="closeSettings()">Stäng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var PROXY = 'https://dgqpvietztajryxlatkr.supabase.co/functions/v1/anthropic-proxy';
+  var selectedChannels = ['TikTok', 'Instagram'];
+  var savedIdeas = [];
+  var timer = null;
+
+  var statusMsgs = [
+    'Analyserar er bransch och marknad...',
+    'Bygger målgruppsprofil...',
+    'Väljer optimala kanaler...',
+    'Skapar content-pillars...',
+    'Genererar plattformsanpassat content...',
+    'Kvalitetsgranskar texterna...'
+  ];
+
+  function getKey() {
+    try { return localStorage.getItem('bp_apikey') || ''; } catch(e) { return ''; }
+  }
+
+  function saveKey() {
+    var k = document.getElementById('key-input').value.trim();
+    if (!k) return;
+    try { localStorage.setItem('bp_apikey', k); } catch(e) {}
+    closeSettings();
+  }
+
+  function openSettings() {
+    var k = getKey();
+    if (k) document.getElementById('key-input').value = k;
+    document.getElementById('settings-overlay').classList.add('open');
+  }
+
+  function closeSettings() {
+    document.getElementById('settings-overlay').classList.remove('open');
+  }
+
+  function closeSettingsOutside(e) {
+    if (e.target === document.getElementById('settings-overlay')) closeSettings();
+  }
+
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    el.classList.add('active');
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    document.getElementById('tab-' + tab).classList.add('active');
+  }
+
+  function toggleCh(el, ch) {
+    el.classList.toggle('on');
+    if (el.classList.contains('on')) {
+      if (!selectedChannels.includes(ch)) selectedChannels.push(ch);
+    } else {
+      selectedChannels = selectedChannels.filter(function(c) { return c !== ch; });
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('form-section').style.display = 'block';
+    document.getElementById('results-section').style.display = 'none';
+    document.getElementById('loading-section').style.display = 'none';
+    document.getElementById('error-msg').style.display = 'none';
+  }
+
+  function showError(msg) {
+    var el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('form-section').style.display = 'block';
+    document.getElementById('loading-section').style.display = 'none';
+  }
+
+  async function generate() {
+    var key = getKey();
+    if (!key) {
+      openSettings();
+      return;
+    }
+    var name = document.getElementById('brand-name').value.trim();
+    var industry = document.getElementById('industry').value;
+    var city = document.getElementById('city').value.trim();
+    var desc = document.getElementById('brand-desc').value.trim();
+    var topic = document.getElementById('campaign-topic').value.trim();
+    var tone = document.getElementById('tone').value;
+    var num = parseInt(document.getElementById('num-ideas').value);
+
+    if (!name || !industry || !desc) {
+      showError('Fyll i företagsnamn, bransch och beskrivning för att fortsätta.');
+      return;
+    }
+    if (selectedChannels.length === 0) {
+      showError('Välj minst en kanal.');
+      return;
+    }
+
+    document.getElementById('error-msg').style.display = 'none';
+    document.getElementById('form-section').style.display = 'none';
+    document.getElementById('results-section').style.display = 'none';
+    document.getElementById('loading-section').style.display = 'block';
+
+    var idx = 0;
+    document.getElementById('loading-msg').textContent = statusMsgs[0];
+    timer = setInterval(function() {
+      idx = (idx + 1) % statusMsgs.length;
+      document.getElementById('loading-msg').textContent = statusMsgs[idx];
+    }, 2200);
+
+    var chGuide = {
+      TikTok: 'Kort hook max 8 ord, energisk text, 3-5 hashtags, videobrief.',
+      Instagram: 'Visuell caption 2-4 meningar, emojis, 5-8 hashtags, carousel-koncept.',
+      Facebook: 'Community-fokuserat, 3-5 meningar, uppmuntra kommentarer, 2-3 hashtags.',
+      LinkedIn: 'Professionell, insiktsbaserad, 4-6 meningar, 1 tydlig lärdom, 3 hashtags.'
+    };
+
+    var prompt = 'Du är BrandPilot AI — expert på social media content för småföretag i Sverige.\n\n' +
+      'VARUMÄRKE:\n' +
+      '- Namn: ' + name + '\n' +
+      '- Bransch: ' + industry + '\n' +
+      '- Stad: ' + (city || 'Sverige') + '\n' +
+      '- Beskrivning: ' + desc + '\n' +
+      '- Kampanjämne: ' + (topic || 'generell varumärkeskommunikation') + '\n' +
+      '- Tonalitet: ' + tone + '\n' +
+      '- Kanaler: ' + selectedChannels.join(', ') + '\n\n' +
+      'Kanalguide:\n' + selectedChannels.map(function(ch) { return ch + ': ' + chGuide[ch]; }).join('\n') + '\n\n' +
+      'Generera exakt ' + num + ' distinkta content-idéer. Returnera ENBART giltig JSON utan markdown:\n' +
+      '{\n' +
+      '  "audience_profile": {\n' +
+      '    "primary": "Primär målgrupp i 1 mening",\n' +
+      '    "demographics": "Ålder och livsfas",\n' +
+      '    "key_trigger": "Viktigaste psykologiska trigger",\n' +
+      '    "best_channels": "Prioriterade kanaler"\n' +
+      '  },\n' +
+      '  "content_pillars": [\n' +
+      '    {"name": "Pillarnamn", "desc": "Kort beskrivning"}\n' +
+      '  ],\n' +
+      '  "ideas": [\n' +
+      '    {\n' +
+      '      "title": "Idétitel",\n' +
+      '      "platforms": {\n' +
+      selectedChannels.map(function(ch) {
+        return '        "' + ch + '": {"hook": "Hook","text": "Huvudtext","cta": "CTA","hashtags": "#hashtags","brief": "Visuell brief"}';
+      }).join(',\n') + '\n' +
+      '      }\n' +
+      '    }\n' +
+      '  ]\n' +
+      '}\n\n' +
+      'Skriv all text på svenska. Gör varje idé genuint unik och direkt användbar.';
+
+    try {
+      var resp = await fetch(PROXY, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 4000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      clearInterval(timer);
+
+      if (!resp.ok) {
+        var errData = await resp.json().catch(function() { return {}; });
+        throw new Error(errData.error && errData.error.message ? errData.error.message : 'Fel ' + resp.status + ' från API');
+      }
+
+      var data = await resp.json();
+      var text = data.content.map(function(b) { return b.text || ''; }).join('');
+      var match = text.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('Kunde inte tolka svaret. Försök igen.');
+      var parsed = JSON.parse(match[0]);
+
+      document.getElementById('loading-section').style.display = 'none';
+      document.getElementById('results-section').style.display = 'block';
+      renderResults(parsed);
+
+    } catch(e) {
+      clearInterval(timer);
+      document.getElementById('loading-section').style.display = 'none';
+      showError('Något gick fel: ' + e.message);
+    }
+  }
+
+  var badgeClass = { TikTok: 'badge-tiktok', Instagram: 'badge-instagram', Facebook: 'badge-facebook', LinkedIn: 'badge-linkedin' };
+
+  function renderResults(data) {
+    if (data.audience_profile) renderAudience(data.audience_profile, data.content_pillars);
+
+    var out = document.getElementById('results-output');
+    out.innerHTML = '';
+
+    data.ideas.forEach(function(idea, idx) {
+      var platforms = Object.keys(idea.platforms);
+      var first = platforms[0];
+
+      var div = document.createElement('div');
+      div.className = 'content-card';
+      div.dataset.idea = JSON.stringify(idea);
+
+      div.innerHTML =
+        '<div class="content-card-top">' +
+          '<span class="content-card-name">' + esc(idea.title) + '</span>' +
+          '<span class="badge ' + (badgeClass[first] || '') + '" id="badge' + idx + '">' + first + '</span>' +
+        '</div>' +
+        '<div class="ptabs">' +
+          platforms.map(function(p, pi) {
+            return '<button class="ptab' + (pi === 0 ? ' active' : '') + '" onclick="switchPlatform(this,' + idx + ',\'' + p + '\')">' + p + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="content-body" id="body' + idx + '">' + renderPlatform(idea.platforms[first]) + '</div>' +
+        '<div class="content-actions">' +
+          '<button class="action-btn" onclick="copyIdea(this,' + idx + ')">Kopiera</button>' +
+          '<button class="action-btn" onclick="saveIdea(this,' + idx + ')">♡ Spara</button>' +
+        '</div>';
+
+      out.appendChild(div);
+    });
+  }
+
+  function renderPlatform(p) {
+    return '<div class="field"><div class="field-label">HOOK</div><div class="field-text hook">' + esc(p.hook) + '</div></div>' +
+      '<div class="field"><div class="field-label">TEXT</div><div class="field-text">' + esc(p.text) + '</div></div>' +
+      '<div class="field"><div class="field-label">CTA</div><div class="field-text">' + esc(p.cta) + '</div></div>' +
+      '<div class="field"><div class="field-label">HASHTAGS</div><div class="field-text hashtags">' + esc(p.hashtags) + '</div></div>' +
+      '<div class="field"><div class="field-label">VISUELL BRIEF</div><div class="field-text brief">' + esc(p.brief) + '</div></div>';
+  }
+
+  function switchPlatform(btn, idx, platform) {
+    var card = btn.closest('.content-card');
+    var idea = JSON.parse(card.dataset.idea);
+    card.querySelectorAll('.ptab').forEach(function(t) { t.classList.remove('active'); });
+    btn.classList.add('active');
+    var badge = document.getElementById('badge' + idx);
+    badge.className = 'badge ' + (badgeClass[platform] || '');
+    badge.textContent = platform;
+    document.getElementById('body' + idx).innerHTML = renderPlatform(idea.platforms[platform]);
+  }
+
+  function copyIdea(btn, idx) {
+    var card = btn.closest('.content-card');
+    var idea = JSON.parse(card.dataset.idea);
+    var active = card.querySelector('.ptab.active');
+    var platform = active ? active.textContent : Object.keys(idea.platforms)[0];
+    var p = idea.platforms[platform];
+    var text = idea.title + '\n\n' + p.hook + '\n\n' + p.text + '\n\n' + p.cta + '\n\n' + p.hashtags;
+    navigator.clipboard.writeText(text).catch(function() {});
+    btn.textContent = '✓ Kopierat';
+    btn.classList.add('copied');
+    setTimeout(function() { btn.textContent = 'Kopiera'; btn.classList.remove('copied'); }, 2000);
+  }
+
+  function saveIdea(btn, idx) {
+    var card = btn.closest('.content-card');
+    var idea = JSON.parse(card.dataset.idea);
+    savedIdeas.push(idea);
+    btn.textContent = '♥ Sparad';
+    btn.classList.add('saved');
+    updateLibrary();
+  }
+
+  function updateLibrary() {
+    var lib = document.getElementById('library-output');
+    if (savedIdeas.length === 0) return;
+    lib.innerHTML = '<div class="alert alert-green">' + savedIdeas.length + ' sparade idéer</div>' +
+      savedIdeas.map(function(idea) {
+        var first = Object.keys(idea.platforms)[0];
+        var p = idea.platforms[first];
+        return '<div class="content-card">' +
+          '<div class="content-card-top"><span class="content-card-name">' + esc(idea.title) + '</span><span class="badge ' + (badgeClass[first]||'') + '">' + first + '</span></div>' +
+          '<div class="content-body">' + renderPlatform(p) + '</div>' +
+          '</div>';
+      }).join('');
+  }
+
+  function renderAudience(ap, pillars) {
+    var pillarsHtml = '';
+    if (pillars && pillars.length) {
+      pillarsHtml = '<div class="card" style="margin-top:1rem;"><div class="card-title">CONTENT PILLARS</div><div class="pillars">' +
+        pillars.map(function(p) {
+          return '<div class="pillar"><div class="pillar-name">' + esc(p.name) + '</div><div class="pillar-desc">' + esc(p.desc) + '</div></div>';
+        }).join('') + '</div></div>';
+    }
+    document.getElementById('audience-output').innerHTML =
+      '<div class="card"><div class="card-title">ER MÅLGRUPPSPROFIL</div>' +
+      '<div class="audience-grid">' +
+        '<div class="aud-item"><div class="aud-label">Primär målgrupp</div><div class="aud-value">' + esc(ap.primary) + '</div></div>' +
+        '<div class="aud-item"><div class="aud-label">Demografi</div><div class="aud-value">' + esc(ap.demographics) + '</div></div>' +
+        '<div class="aud-item"><div class="aud-label">Nyckelinsikt</div><div class="aud-value">' + esc(ap.key_trigger) + '</div></div>' +
+        '<div class="aud-item"><div class="aud-label">Prioriterade kanaler</div><div class="aud-value">' + esc(ap.best_channels) + '</div></div>' +
+      '</div></div>' + pillarsHtml;
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
